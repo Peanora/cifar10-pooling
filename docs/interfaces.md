@@ -19,4 +19,4 @@
 - predictions.csv 评估时自动写入。字段为 sample_id, true_label, pred_label, confidence。测试样本编号沿用官方测试集位置，类别为 0 到 9。程序在 metrics.json 记录 test_loss、test_acc 和选模轮次。
 - outputs/ 下分别存放 curves、metrics 和 features。相同输入算子对照使用同一池化前张量，跨模型比较使用相同样本及层位，不默认相同通道编号具有相同语义。保留原始色标及归一化形态图。
 
-自动打包时只收录五个文件（run.json、history.csv、best.pt、metrics.json、predictions.csv），以及可选的同方法 analysis.md。保留 last.pt 供本机恢复。汇总核对实验模式、公共版本、方法源文件、配置、样本编号、权重和日志，图片以首个种子为例。不同机器的耗时仅供参考。
+自动打包时只收录五个文件（run.json、history.csv、best.pt、metrics.json、predictions.csv）。根目录下的 max_results.zip、avg_results.zip、l2_results.zip 随各自的算法与测试提交。汇总时临时读取三个包，缺包时拒绝混用旧数据。保留 last.pt 供本机恢复。汇总核对实验模式、公共版本、方法源文件、配置、样本编号、权重和日志，图片以首个种子为例。不同机器的耗时仅供参考。

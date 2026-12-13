@@ -18,7 +18,7 @@ py -3 -m venv .venv
 
 ## 三位同学
 
-查看[一页任务说明](CONTRIBUTING.md)。只需改自己的方法和测试。以最大值为例，重复最后一条命令可从已完成的轮次继续，配置或算子变化时应先另存原有结果目录。
+查看[三个训练任务和上传命令](CONTRIBUTING.md)。只需改自己的方法和测试。以最大值为例，重复最后一条命令可从已完成的轮次继续，配置或算子变化时应先另存原有结果目录。
 
 ```powershell
 .\.venv\Scripts\python.exe -m cifar_pool.run_all --check max
@@ -27,9 +27,10 @@ py -3 -m venv .venv
 
 ## 负责人汇总
 
-收齐三位同学的源码和测试，放回原位置。将三个可信的结果包直接解压到项目根目录，检查 runs/max、runs/avg、runs/l2 均有三个种子目录，避免多套一层目录。保留已有结果，勿直接覆盖。执行以下命令。
+三位同学各自将算法、测试和正式结果包推到 main 后，在项目根目录执行下面两行。程序会从三个结果包读取九组记录，无需手动解压或重新训练。只使用可信组员提供的代码和权重。
 
 ```powershell
+git pull --ff-only origin main
 .\.venv\Scripts\python.exe -m cifar_pool.run_all --summary
 ```
 

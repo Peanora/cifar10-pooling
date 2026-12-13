@@ -28,6 +28,10 @@ dist/
 *.ckpt
 *.log
 *.zip
+# Only the three final team packages in the repository root belong in Git.
+!/max_results.zip
+!/avg_results.zip
+!/l2_results.zip
 *.rar
 *.tar
 *.tar.gz

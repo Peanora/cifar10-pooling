@@ -1,7 +1,9 @@
 """一个入口完成单方法训练、自动打包或汇总。"""
 import argparse
+from contextlib import contextmanager
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZipFile, ZIP_DEFLATED
 
 import torch
 
@@ -27,11 +29,36 @@ def pack(root, pool, config, mode):
             inspect_run(folder, config=config, pool=pool, seed=seed, mode=mode)
             for file in FILES:
                 bundle.write(folder / file, (folder / file).relative_to(root).as_posix())
-        notes = root / "runs" / pool / "analysis.md"
-        if notes.exists():
-            bundle.write(notes, notes.relative_to(root).as_posix())
     tmp.replace(archive)
     print(f"结果包 {archive}")
+
+
+@contextmanager
+def result_source(root, config):
+    """优先使用完整的三份交付包，解包到临时目录，不覆盖本机训练记录。"""
+    archives = {p: root / f"{p}_results.zip" for p in config["pooling"]}
+    if not any(p.exists() for p in archives.values()):
+        yield root  # 兼容原有的本地 runs/ 目录
+        return
+    missing = [p.name for p in archives.values() if not p.is_file()]
+    if missing:
+        raise ValueError("还缺结果包：" + "、".join(missing))
+    with TemporaryDirectory(prefix="cifar-results-") as temp:
+        source = Path(temp)
+        for pool, path in archives.items():
+            expected = {f"runs/{pool}/seed_{s}/{file}" for s in config["seeds"] for file in FILES}
+            with ZipFile(path) as archive:
+                entries = archive.infolist()
+                if len(entries) != len(expected) or set(archive.namelist()) != expected:
+                    raise ValueError(f"{path.name} 内容不匹配，请用正式训练命令重新打包")
+                # 只按本地约定的路径写文件，拒绝多余条目和异常体积。
+                if sum(e.file_size for e in entries) > 128 * 1024 * 1024:
+                    raise ValueError(f"{path.name} 解压体积异常")
+                for name in expected:
+                    dest = source / name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(archive.read(name))
+        yield source
 
 
 def check_custom(pool):
@@ -44,12 +71,12 @@ def check_custom(pool):
                          "若只验证公共框架，请用 --smoke。") from exc
 
 
-def report(root, config, mode, operators, raw):
+def report(root, config, mode, operators, raw, *, source=None):
     from .curves import plot_confusion, plot_curves
-    paths = [root / "runs" / p / f"seed_{s}" for p in operators for s in config["seeds"]]
+    paths = [(source or root) / "runs" / p / f"seed_{s}" for p in operators for s in config["seeds"]]
     missing = [str(p) for p in paths if not (p / "metrics.json").exists()]
     if missing:
-        raise ValueError("缺少实验结果，请检查解压目录：\n" + "\n".join(missing))
+        raise ValueError("缺少实验结果，请先拉取三份正式结果包：\n" + "\n".join(missing))
     for path in paths:
         meta = read(path / "run.json")
         if meta["framework"] != framework_version():
@@ -97,7 +124,10 @@ def run_all(config_path: Path, output_dir: Path, *, pool=None, seeds=None, smoke
                           raw=raw, operator=ops[p] if smoke else None, mode=mode, device=device)
             if set(chosen) == set(cfg["seeds"]):
                 pack(root, p, cfg, mode)
-    if summary or (not pool and set(chosen) == set(cfg["seeds"])):
+    if summary:
+        with result_source(root, cfg) as source:
+            report(root, cfg, mode, ops, raw, source=source)
+    elif not pool and set(chosen) == set(cfg["seeds"]):
         report(root, cfg, mode, ops, raw)
 
 
@@ -106,7 +136,7 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--pool", choices=["max", "avg", "l2"], help="只训练自己负责的方法")
     group.add_argument("--smoke", action="store_true", help="用内置算子做独立小样本试跑")
-    group.add_argument("--summary", action="store_true", help="汇总已解压的正式结果")
+    group.add_argument("--summary", action="store_true", help="直接汇总根目录的三个正式结果包")
     group.add_argument("--check", choices=["max", "avg", "l2"], help="只检查选定算子的数值与梯度")
     parser.add_argument("--seeds", type=int, nargs="+", help="默认使用全部三个种子")
     parser.add_argument("--device", choices=["cpu", "cuda"])
@@ -120,7 +150,7 @@ def main():
             return
         run_all(CONFIG, ROOT, pool=args.pool, seeds=args.seeds, smoke=args.smoke,
                 summary=args.summary, device=args.device)
-    except (ValueError, FileNotFoundError) as exc:
+    except (BadZipFile, ValueError, FileNotFoundError) as exc:
         parser.exit(1, f"{exc}\n")
 
 

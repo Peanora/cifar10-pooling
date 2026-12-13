@@ -1,14 +1,70 @@
-# 三位同学各负责一种池化
+# CIFAR-10 三个训练任务
 
-按 [README](README.md) 安装依赖，在项目根目录操作。每个人只修改自己的算法文件和测试文件。
+每人选一项。只改自己的算法文件和测试文件，其他设置保持一致。仓库公开，直接推送需要 main 分支写入权限。
 
-| 人员 | 方法 | cifar_pool/pooling/ 下的算法 | tests/ 下的测试 | 结果包 |
-| --- | --- | --- | --- | --- |
-| B | 最大值 max | max_pool.py | test_data_max.py | max_results.zip |
-| C | 平均值 avg | avg_pool.py | test_eval_avg.py | avg_results.zip |
-| D | L2 范数 l2 | l2_pool.py | test_features_l2.py | l2_results.zip |
+在 Windows PowerShell 里从下方命令开始。已克隆的同学在项目根目录运行 `git pull --ff-only origin main` 即可，不用重复克隆。建议使用 Python 3.11 至 3.13。
 
-1. 函数已取得窗口张量，形状为 [批量, 通道, 输出高, 输出宽, 窗口高, 窗口宽]。只对最后两维做运算并返回结果。使用基础张量操作自定义实现。
-2. 给自己写手算和边界测试。输入 [[1,3],[2,9]] 的结果分别是 9、3.75、√95。L2 在全零窗口也要保持梯度有限且为 0。
-3. 运行 `python -m unittest discover -s tests -p "自己的测试文件名" -v`，确保实际执行了测试。再运行 `python -m cifar_pool.run_all --pool max`，C 用 avg，D 用 l2。命令中的 python 使用项目虚拟环境。
-4. 交算法文件、测试文件、自动生成的结果包，以及一小段分析（准确率、一个正确案例和一个错例）。不要改公共参数或上传数据集。
+```powershell
+git clone https://github.com/Peanora/cifar10-pooling.git
+Set-Location cifar10-pooling
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+算法在 `cifar_pool/pooling/`，测试在 `tests/`。在对应函数中用基础张量运算处理 `windows` 的最后两维，用 `return` 替换未实现提示。给自己的测试文件加上手算样例和全零窗口测试。
+
+## 任务 1　最大值池化
+
+修改 `max_pool.py` 和 `test_data_max.py`。每个窗口取最大值。输入 `[[1,3],[2,9]]` 应得到 9。
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_data_max.py" -v
+.\.venv\Scripts\python.exe -m cifar_pool.run_all --pool max
+```
+
+确认测试实际执行并通过。训练结束看到 `max_results.zip` 后，在项目根目录逐行运行，遇到报错先停下。
+
+```powershell
+git add -- cifar_pool/pooling/max_pool.py tests/test_data_max.py max_results.zip
+git commit -m "完成最大值池化及训练结果"
+git pull --no-rebase --no-edit origin main
+git push origin main
+```
+
+## 任务 2　平均值池化
+
+修改 `avg_pool.py` 和 `test_eval_avg.py`。每个窗口求算术平均值。输入 `[[1,3],[2,9]]` 应得到 3.75。
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_eval_avg.py" -v
+.\.venv\Scripts\python.exe -m cifar_pool.run_all --pool avg
+```
+
+确认测试实际执行并通过。训练结束看到 `avg_results.zip` 后，在项目根目录逐行运行，遇到报错先停下。
+
+```powershell
+git add -- cifar_pool/pooling/avg_pool.py tests/test_eval_avg.py avg_results.zip
+git commit -m "完成平均值池化及训练结果"
+git pull --no-rebase --no-edit origin main
+git push origin main
+```
+
+## 任务 3　L2 范数池化
+
+修改 `l2_pool.py` 和 `test_features_l2.py`。每个窗口的数先平方，再相加、开平方。全零窗口的梯度也应为 0。输入 `[[1,3],[2,9]]` 应得到 √95。
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_features_l2.py" -v
+.\.venv\Scripts\python.exe -m cifar_pool.run_all --pool l2
+```
+
+确认测试实际执行并通过。训练结束看到 `l2_results.zip` 后，在项目根目录逐行运行，遇到报错先停下。
+
+```powershell
+git add -- cifar_pool/pooling/l2_pool.py tests/test_features_l2.py l2_results.zip
+git commit -m "完成L2 范数池化及训练结果"
+git pull --no-rebase --no-edit origin main
+git push origin main
+```
+
+每条训练命令会先检查算子并自动准备数据，然后独立训练 3 次，每次 50 轮。中断后重新执行同一条命令即可续训。结果包包含最佳权重、日志与评估数据，不用手动压缩。不要提交数据集、试跑包或个人报告。
