@@ -1,0 +1,27 @@
+{
+  "dataset": "CIFAR-10",
+  "data_dir": "data",
+  "split": {
+    "train": 45000,
+    "val": 5000,
+    "test": 10000,
+    "seed": 42
+  },
+  "pooling": [
+    "max",
+    "avg",
+    "l2"
+  ],
+  "kernel_size": 2,
+  "stride": 2,
+  "seeds": [
+    42,
+    123,
+    2026
+  ],
+  "epochs": 50,
+  "batch_size": 128,
+  "optimizer": "Adam",
+  "learning_rate": 0.001,
+  "selection": "highest_val_accuracy_earliest"
+}
