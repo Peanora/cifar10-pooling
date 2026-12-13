@@ -49,3 +49,7 @@ Thumbs.db
 ~$*
 *.doc
 *.docx
+
+# Isolated smoke runs and incomplete result packages
+/smoke/
+/*.zip.tmp

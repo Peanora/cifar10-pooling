@@ -1,9 +1,8 @@
-# 共享接口草案
+# 共享接口
 
 ## 接入关系
 
-- A 用 B 的 build_loaders 准备数据，用 build_model 注入 B、C、D 提供的 max_pool、avg_pool、l2_pool。三个算子共用 D 的 extract_windows。
-- A 的 train_one 保存各轮记录和选定权重。B 从记录绘图，C 评估并提供案例索引，D 使用相同样本提取特征。A 的 run_all 负责组织调用，汇总目录由调用方指定。
+- A 维护公共网络、数据、窗口、训练、评估、绘图和汇总。B、C、D 只负责各自的 max、avg、l2 算子、测试和训练。
 - 模型输入为 N×3×32×32，输出为 N×10 的分类分数。对照实验除池化方法外，网络结构和可训练参数量一致。相同种子从同一份初始权重独立训练，并重置优化器、样本顺序与增强随机序列。
 
 ## 池化约定
@@ -16,8 +15,8 @@
 
 - 数据加载器按 train、val、test 返回，每批包含图像、标签、原始编号。固定训练与验证划分，索引标明所属官方数据集。只有训练集使用随机增强。测试集不参与选模。
 - 运行目录为 `runs/<pool>/seed_<seed>/`。按验证准确率最高选模，同分取最早一轮。配置、种子、代码版本、划分标识写入 run.json，另存 best.pt 和 last.pt。
-- history.csv 由 A 写，B 读。每轮一行，字段为 epoch, train_loss, train_acc, val_loss, val_acc, seconds。轮次从 1 开始，准确率在 0 到 1 之间，计时含验证。
-- predictions.csv 由 C 写，D 读。字段为 sample_id, true_label, pred_label, confidence。测试样本编号沿用官方测试集位置，类别为 0 到 9。C 在 metrics.json 记录 test_loss、test_acc 和选模轮次。
+- history.csv 训练时自动写入。每轮一行，字段为 epoch, train_loss, train_acc, val_loss, val_acc, seconds。轮次从 1 开始，准确率在 0 到 1 之间，计时含验证。
+- predictions.csv 评估时自动写入。字段为 sample_id, true_label, pred_label, confidence。测试样本编号沿用官方测试集位置，类别为 0 到 9。程序在 metrics.json 记录 test_loss、test_acc 和选模轮次。
 - outputs/ 下分别存放 curves、metrics 和 features。相同输入算子对照使用同一池化前张量，跨模型比较使用相同样本及层位，不默认相同通道编号具有相同语义。保留原始色标及归一化形态图。
 
-以上为接口约定，仓库未附数据或实验结果。
+自动打包时只收录五个文件（run.json、history.csv、best.pt、metrics.json、predictions.csv），以及可选的同方法 analysis.md。保留 last.pt 供本机恢复。汇总核对实验模式、公共版本、方法源文件、配置、样本编号、权重和日志，图片以首个种子为例。不同机器的耗时仅供参考。

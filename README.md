@@ -1,25 +1,36 @@
-# CIFAR-10 自定义池化对照实验
+# CIFAR-10 池化对比实验
 
-**当前版本为项目骨架。** Python 文件仅声明接口，调用会明确提示尚未实现。尚无可运行的训练、测试或数据下载流程。
+三人各自实现并训练一种池化，公共程序负责数据、CNN、断点恢复、测试、结果打包与汇总。
 
-目标是在同一 CNN 中比较最大值、平均值与 L2 范数池化。记录收敛曲线、测试准确率和特征图，分析轮廓、纹理及背景响应的差异。
+## 在项目根目录准备环境
 
-## 代码归属
+使用 Python 3.11 至 3.13。在 Windows PowerShell 中执行以下命令。
 
-| 成员 | 职责 | 模块（相对 cifar_pool/） | 对应测试（相对 tests/） |
-| --- | --- | --- | --- |
-| A | 训练与复现 | `model.py`、`train.py`、`run_all.py` | `test_training.py` |
-| B | 最大值池化、数据与曲线 | `pooling/max_pool.py`、`data.py`、`curves.py` | `test_data_max.py` |
-| C | 平均值池化与分类评估 | `pooling/avg_pool.py`、`evaluate.py`、`metrics.py` | `test_eval_avg.py` |
-| D | L2 池化与特征可视化 | `pooling/windows.py`、`pooling/l2_pool.py`、`features.py` | `test_features_l2.py` |
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m cifar_pool.run_all --smoke
+```
 
-- [四人开发分工与模块交接](CONTRIBUTING.md)
-- [公共接口、数据流与输出格式](docs/interfaces.md)
-- [实验配置草案](config/experiment.json) · [测试约定](tests/README.md)
-- [CIFAR-10 数据来源](https://cave.cs.toronto.edu/kriz/cifar.html)
+已有本地环境时可直接执行最后一行。首次运行会从 [CIFAR-10 官方来源](https://cave.cs.toronto.edu/kriz/cifar.html) 下载到 data/。默认选择可用 CUDA，否则使用 CPU。安装的 PyTorch 是否支持 CUDA 可通过 `python -c "import torch; print(torch.cuda.is_available())"` 检查。
 
-## 本地目录
+`--smoke` 使用内置参考算子、真实小样本和两个训练轮次，结果单独放在 smoke/ 中，只用于检查框架。正常运行需完成所选池化，不会自动替换成内置算子。
 
-预定使用 Python 与 PyTorch。仓库根目录下的 data/ 用于原始数据，runs/ 用于训练，outputs/ 用于汇总分析。它们由后续程序按需创建，均已忽略。私有报告和课程原件放在仓库之外。
+## 三位同学
 
-每种池化暂定使用同一组 3 个种子，共 9 次训练。参数、依赖版本及可执行入口在实现和验证后更新。结果应来自实际运行，配置值不能当作实验结果。
+查看[一页任务说明](CONTRIBUTING.md)。只需改自己的方法和测试。以最大值为例，重复最后一条命令可从已完成的轮次继续，配置或算子变化时应先另存原有结果目录。
+
+```powershell
+.\.venv\Scripts\python.exe -m cifar_pool.run_all --check max
+.\.venv\Scripts\python.exe -m cifar_pool.run_all --pool max
+```
+
+## 负责人汇总
+
+收齐三位同学的源码和测试，放回原位置。将三个可信的结果包直接解压到项目根目录，检查 runs/max、runs/avg、runs/l2 均有三个种子目录，避免多套一层目录。保留已有结果，勿直接覆盖。执行以下命令。
+
+```powershell
+.\.venv\Scripts\python.exe -m cifar_pool.run_all --summary
+```
+
+查看 outputs/metrics/summary.csv、outputs/curves/curves.png、outputs/metrics/confusion.png 及 outputs/features/。详细规则见[公共接口说明](docs/interfaces.md)。

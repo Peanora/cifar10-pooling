@@ -1,29 +1,14 @@
-# 四人开发分工与模块交接
+# 三位同学各负责一种池化
 
-### A · 训练与复现
+按 [README](README.md) 安装依赖，在项目根目录操作。每个人只修改自己的算法文件和测试文件。
 
-- `cifar_pool/model.py` · 公共 CNN 主干和池化注入。按池化标识构建同结构的十分类网络。
-- `cifar_pool/train.py` · 单组训练与恢复。记录每轮训练与验证结果并保存最佳权重、恢复状态。
-- `cifar_pool/run_all.py` · 统一实验入口。按配置组织训练、评估与分析，避免不同实验互相覆盖。
-- `tests/test_training.py` · 覆盖网络形状、共享初始权重、选模和恢复。另维护 config/experiment.json 与运行说明。
+| 人员 | 方法 | cifar_pool/pooling/ 下的算法 | tests/ 下的测试 | 结果包 |
+| --- | --- | --- | --- | --- |
+| B | 最大值 max | max_pool.py | test_data_max.py | max_results.zip |
+| C | 平均值 avg | avg_pool.py | test_eval_avg.py | avg_results.zip |
+| D | L2 范数 l2 | l2_pool.py | test_features_l2.py | l2_results.zip |
 
-### B · 最大值池化、数据与曲线
-
-- `cifar_pool/pooling/max_pool.py` · 最大值池化。返回各局部窗口内的最大响应。
-- `cifar_pool/data.py` · CIFAR-10 数据管线。返回 train、val、test 加载器及可复核的划分索引。
-- `cifar_pool/curves.py` · 学习曲线与计时分析。由各次 history.csv 生成四类学习曲线与耗时表。
-- `tests/test_data_max.py` · 核对池化、数据划分、读取顺序、曲线与日志。
-
-### C · 平均值池化与分类评估
-
-- `cifar_pool/pooling/avg_pool.py` · 平均值池化。返回各局部窗口内的算术平均值。
-- `cifar_pool/evaluate.py` · 独立测试集评估。用选定权重记录测试指标与逐图预测，保留原始样本编号。
-- `cifar_pool/metrics.py` · 性能汇总与误分类分析。生成分类指标、重复实验统计、混淆矩阵和案例索引。
-- `tests/test_eval_avg.py` · 核对池化、分类计数、均值、标准差和错例索引。
-
-### D · L2 池化与特征可视化
-
-- `cifar_pool/pooling/windows.py` · 共享窗口提取。按约定拆出空间窗口，末两维为窗口的行、列。
-- `cifar_pool/pooling/l2_pool.py` · L2 范数池化。对每个窗口求平方和的平方根，处理全零窗口的梯度。
-- `cifar_pool/features.py` · 特征提取与可视化。按层名取出池化前后的特征。生成同输入算子对照和已训练模型响应对照。
-- `tests/test_features_l2.py` · 核对步长、窗口、梯度、样本编号和可视化输入。
+1. 函数已取得窗口张量，形状为 [批量, 通道, 输出高, 输出宽, 窗口高, 窗口宽]。只对最后两维做运算并返回结果。使用基础张量操作自定义实现。
+2. 给自己写手算和边界测试。输入 [[1,3],[2,9]] 的结果分别是 9、3.75、√95。L2 在全零窗口也要保持梯度有限且为 0。
+3. 运行 `python -m unittest discover -s tests -p "自己的测试文件名" -v`，确保实际执行了测试。再运行 `python -m cifar_pool.run_all --pool max`，C 用 avg，D 用 l2。命令中的 python 使用项目虚拟环境。
+4. 交算法文件、测试文件、自动生成的结果包，以及一小段分析（准确率、一个正确案例和一个错例）。不要改公共参数或上传数据集。
